@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoQuest - Daily Country Challenge</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #f8f9fb;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            width: 100%;
+            text-align: center;
+            padding: 22px 16px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #ffffff;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: 4px;
+            color: #1e40af;
+        }
+
+        header p {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 4px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 620px;
+            padding: 16px 20px;
+            flex: 1;
+        }
+
+        /* Streak bar */
+        .streak-bar {
+            display: flex;
+            justify-content: center;
+            gap: 36px;
+            padding: 10px 16px;
+            margin-bottom: 12px;
+        }
+
+        .streak-item { text-align: center; }
+
+        .streak-item .num {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #1e40af;
+        }
+
+        .streak-item .label {
+            font-size: 0.6rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        /* Map */
+        .map-wrapper {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 10px;
+            margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .map-svg-container {
+            width: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #dce6f2;
+        }
+
+        .map-svg-container svg {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .country-path {
+            fill: #a8c4de;
+            stroke: #dce6f2;
+            stroke-width: 0.4;
+            transition: fill 0.4s ease;
+        }
+
+        .country-path.guessed {
+            stroke: #dce6f2;
+            stroke-width: 0.5;
+        }
+
+        .country-path.correct {
+            stroke: #16a34a;
+            stroke-width: 1;
+            filter: drop-shadow(0 0 4px rgba(22, 163, 74, 0.4));
+        }
+
+        .map-loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Input area */
+        .input-area {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            position: relative;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 13px 18px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            background: #ffffff;
+            color: #1e293b;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.25s ease;
+        }
+
+        .input-wrapper input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        }
+
+        .input-wrapper input::placeholder {
+            color: #94a3b8;
+            font-weight: 400;
+        }
+
+        .input-wrapper input:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .autocomplete-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin-top: 4px;
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .autocomplete-list.active { display: block; }
+
+        .autocomplete-item {
+            padding: 11px 16px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: background 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #334155;
+        }
+
+        .autocomplete-item:hover, .autocomplete-item.selected {
+            background: #f1f5f9;
+        }
+
+        .autocomplete-item:first-child { border-radius: 10px 10px 0 0; }
+        .autocomplete-item:last-child { border-radius: 0 0 10px 10px; }
+
+        .autocomplete-item .flag { font-size: 1.1rem; }
+
+        button {
+            padding: 13px 22px;
+            border-radius: 12px;
+            border: none;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            letter-spacing: 0.3px;
+        }
+
+        button:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .btn-guess {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-guess:hover:not(:disabled) {
+            background: #3b82f6;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .btn-hint {
+            background: #fffbeb;
+            color: #b45309;
+            border: 2px solid #fde68a;
+            white-space: nowrap;
+        }
+
+        .btn-hint:hover:not(:disabled) {
+            background: #fef3c7;
+            border-color: #fbbf24;
+            transform: translateY(-1px);
+        }
+
+        /* Hints display */
+        .hints-display {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .hints-display.active { display: block; }
+
+        .hints-display h3 {
+            font-size: 0.7rem;
+            color: #b45309;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .hint-item {
+            font-size: 0.88rem;
+            color: #78716c;
+            padding: 5px 0;
+            font-weight: 500;
+        }
+
+        .hint-item span {
+            color: #b45309;
+            font-weight: 700;
+        }
+
+        /* Guess history */
+        .guess-history { margin-bottom: 16px; }
+
+        .guess-history h3 {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .guess-entry {
+            display: grid;
+            grid-template-columns: 2.2rem 1fr auto auto auto;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            background: #ffffff;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            border: 1px solid #e2e8f0;
+            animation: slideIn 0.3s ease;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .guess-entry:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-8px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .guess-entry .flag { font-size: 1.3rem; }
+        .guess-entry .name {
+            font-weight: 600;
+            font-size: 0.88rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #1e293b;
+        }
+
+        .guess-entry .distance {
+            font-size: 0.78rem;
+            color: #64748b;
+            text-align: right;
+            white-space: nowrap;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .guess-entry .direction {
+            font-size: 1.2rem;
+            width: 28px;
+            text-align: center;
+        }
+
+        .guess-entry .proximity {
+            font-size: 0.78rem;
+            font-weight: 700;
+            width: 50px;
+            text-align: center;
+            padding: 4px 6px;
+            border-radius: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .guess-entry.correct {
+            border-color: #86efac;
+            background: #f0fdf4;
+        }
+
+        /* Stats bar */
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            padding: 12px;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        .stats-bar span {
+            color: #475569;
+            font-weight: 700;
+        }
+
+        /* Modal base */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 20px;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 32px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal h2 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #16a34a;
+            margin-bottom: 4px;
+        }
+
+        .modal .country-reveal {
+            font-size: 1.7rem;
+            margin: 14px 0;
+        }
+
+        .modal .country-reveal .name {
+            font-weight: 800;
+            color: #1e40af;
+        }
+
+        .modal .stat-line {
+            color: #64748b;
+            font-size: 0.88rem;
+            margin: 3px 0;
+            font-weight: 500;
+        }
+
+        .modal .stat-line span {
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .modal .share-preview {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 14px;
+            margin: 18px 0;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.82rem;
+            white-space: pre-line;
+            text-align: left;
+            color: #64748b;
+            line-height: 1.6;
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-share {
+            background: #16a34a;
+            color: white;
+            font-size: 0.95rem;
+            padding: 13px 32px;
+            margin-top: 8px;
+            width: 100%;
+            box-shadow: 0 1px 3px rgba(22, 163, 74, 0.3);
+        }
+
+        .btn-share:hover {
+            background: #15803d;
+            transform: translateY(-1px);
+        }
+
+        .btn-quiz {
+            background: #7c3aed;
+            color: white;
+            font-size: 0.95rem;
+            padding: 13px 32px;
+            margin-top: 8px;
+            width: 100%;
+            box-shadow: 0 1px 3px rgba(124, 58, 237, 0.3);
+        }
+
+        .btn-quiz:hover {
+            background: #6d28d9;
+            transform: translateY(-1px);
+        }
+
+        .btn-close {
+            background: transparent;
+            color: #94a3b8;
+            font-size: 0.82rem;
+            margin-top: 8px;
+            width: 100%;
+            font-weight: 600;
+        }
+
+        .btn-close:hover { color: #64748b; }
+
+        /* Quiz styles */
+        .quiz-container {
+            text-align: left;
+            margin-top: 16px;
+        }
+
+        .quiz-header {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .quiz-header h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #7c3aed;
+            margin-bottom: 2px;
+        }
+
+        .quiz-header p {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .quiz-question {
+            margin-bottom: 14px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .quiz-question .q-num {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .quiz-question .q-text {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+
+        .quiz-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .quiz-option {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1.5px solid #e2e8f0;
+            background: #f8fafc;
+            color: #475569;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .quiz-option:hover:not(:disabled) {
+            border-color: #93c5fd;
+            color: #1e293b;
+            background: #eff6ff;
+        }
+
+        .quiz-option.correct {
+            border-color: #16a34a;
+            background: #f0fdf4;
+            color: #15803d;
+        }
+
+        .quiz-option.wrong {
+            border-color: #dc2626;
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .quiz-option:disabled { cursor: default; opacity: 0.7; }
+
+        .quiz-options.flag-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .quiz-options.flag-grid .quiz-option {
+            font-size: 2.8rem;
+            padding: 16px 10px;
+            line-height: 1;
+        }
+
+        .quiz-score {
+            text-align: center;
+            padding: 16px;
+            margin-top: 8px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .quiz-score .score-num {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #7c3aed;
+        }
+
+        .quiz-score .score-label {
+            font-size: 0.8rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .copied-toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: #16a34a;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            z-index: 300;
+            opacity: 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+        }
+
+        .copied-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .game-container { padding: 12px 14px; }
+            .guess-entry { gap: 6px; padding: 9px 10px; }
+            .guess-entry .name { font-size: 0.8rem; }
+            .guess-entry .distance { font-size: 0.72rem; }
+            .modal { padding: 24px 20px; }
+            .quiz-options { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>GEOQUEST</h1>
+        <p id="puzzleNumber">Daily Country Challenge</p>
+    </header>
+
+    <div class="game-container">
+        <div class="streak-bar">
+            <div class="streak-item">
+                <div class="num" id="currentStreak">0</div>
+                <div class="label">Streak</div>
+            </div>
+            <div class="streak-item">
+                <div class="num" id="bestStreak">0</div>
+                <div class="label">Best</div>
+            </div>
+            <div class="streak-item">
+                <div class="num" id="gamesWon">0</div>
+                <div class="label">Won</div>
+            </div>
+        </div>
+
+        <div class="map-wrapper">
+            <div class="map-svg-container" id="mapContainer">
+                <div class="map-loading" id="mapLoading">Loading world map...</div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <input type="text" id="guessInput" placeholder="Type a country name..." autocomplete="off">
+                <div class="autocomplete-list" id="autocomplete"></div>
+            </div>
+            <button class="btn-guess" id="guessBtn" onclick="submitGuess()">Guess</button>
+            <button class="btn-hint" id="hintBtn" onclick="revealHint()">Hint</button>
+        </div>
+
+        <div class="hints-display" id="hintsDisplay">
+            <h3>Hints</h3>
+            <div id="hintsList"></div>
+        </div>
+
+        <div class="guess-history" id="guessHistory">
+            <h3>Guesses</h3>
+            <div id="guessList"></div>
+        </div>
+
+        <div class="stats-bar">
+            <div>Guesses: <span id="guessCount">0</span></div>
+            <div>Hints: <span id="hintCount">0</span>/5</div>
+            <div>Closest: <span id="closestPct">-</span></div>
+        </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div class="modal-overlay" id="winModal">
+        <div class="modal">
+            <h2>Congratulations!</h2>
+            <div class="country-reveal">
+                <span id="winFlag"></span> <span class="name" id="winName"></span>
+            </div>
+            <div class="stat-line">Found in <span id="winGuesses"></span> guesses</div>
+            <div class="stat-line">Hints used: <span id="winHints"></span></div>
+            <div class="share-preview" id="sharePreview"></div>
+            <button class="btn-share" onclick="shareResults()">Copy Results</button>
+            <button class="btn-quiz" id="quizStartBtn" onclick="startQuiz()">Test Your Knowledge</button>
+            <button class="btn-close" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+
+    <!-- Quiz Modal -->
+    <div class="modal-overlay" id="quizModal">
+        <div class="modal" style="max-width: 480px;">
+            <div class="quiz-header">
+                <h3 id="quizTitle">Quiz Time!</h3>
+                <p id="quizSubtitle">5 questions about today's country</p>
+            </div>
+            <div class="quiz-container" id="quizContainer"></div>
+            <button class="btn-share" id="quizShareBtn" onclick="shareQuizResults()" style="display:none;">Copy Quiz Results</button>
+            <button class="btn-close" onclick="closeQuiz()">Close</button>
+        </div>
+    </div>
+
+    <div class="copied-toast" id="toast">Copied to clipboard!</div>
+
+<script>
+// ==================== COUNTRY DATA ====================
+// pop = population in millions (approx 2024), cur = currency name
+const COUNTRIES = [
+    // Africa
+    {c:"DZ",n:"Algeria",cap:"Algiers",cont:"Africa",lat:28.03,lng:1.66,pop:45.6,cur:"Algerian Dinar"},
+    {c:"AO",n:"Angola",cap:"Luanda",cont:"Africa",lat:-11.20,lng:17.87,pop:36.7,cur:"Kwanza"},
+    {c:"BJ",n:"Benin",cap:"Porto-Novo",cont:"Africa",lat:9.31,lng:2.32,pop:13.4,cur:"West African CFA Franc"},
+    {c:"BW",n:"Botswana",cap:"Gaborone",cont:"Africa",lat:-22.33,lng:24.68,pop:2.6,cur:"Pula"},
+    {c:"BF",n:"Burkina Faso",cap:"Ouagadougou",cont:"Africa",lat:12.24,lng:-1.56,pop:23.3,cur:"West African CFA Franc"},
+    {c:"BI",n:"Burundi",cap:"Gitega",cont:"Africa",lat:-3.37,lng:29.92,pop:13.2,cur:"Burundian Franc"},
+    {c:"CV",n:"Cabo Verde",cap:"Praia",cont:"Africa",lat:16.00,lng:-24.01,pop:0.6,cur:"Cape Verdean Escudo"},
+    {c:"CM",n:"Cameroon",cap:"Yaound\u00e9",cont:"Africa",lat:7.37,lng:12.35,pop:28.6,cur:"Central African CFA Franc"},
+    {c:"CF",n:"Central African Republic",cap:"Bangui",cont:"Africa",lat:6.61,lng:20.94,pop:5.6,cur:"Central African CFA Franc"},
+    {c:"TD",n:"Chad",cap:"N'Djamena",cont:"Africa",lat:15.45,lng:18.73,pop:18.3,cur:"Central African CFA Franc"},
+    {c:"KM",n:"Comoros",cap:"Moroni",cont:"Africa",lat:-11.88,lng:43.87,pop:0.9,cur:"Comorian Franc"},
+    {c:"CG",n:"Republic of the Congo",cap:"Brazzaville",cont:"Africa",lat:-0.23,lng:15.83,pop:6.1,cur:"Central African CFA Franc"},
+    {c:"CD",n:"Democratic Republic of the Congo",cap:"Kinshasa",cont:"Africa",lat:-4.04,lng:21.76,pop:102.3,cur:"Congolese Franc"},
+    {c:"CI",n:"C\u00f4te d'Ivoire",cap:"Yamoussoukro",cont:"Africa",lat:7.54,lng:-5.55,pop:28.9,cur:"West African CFA Franc"},
+    {c:"DJ",n:"Djibouti",cap:"Djibouti",cont:"Africa",lat:11.83,lng:42.59,pop:1.1,cur:"Djiboutian Franc"},
+    {c:"EG",n:"Egypt",cap:"Cairo",cont:"Africa",lat:26.82,lng:30.80,pop:104.5,cur:"Egyptian Pound"},
+    {c:"GQ",n:"Equatorial Guinea",cap:"Malabo",cont:"Africa",lat:1.65,lng:10.27,pop:1.7,cur:"Central African CFA Franc"},
+    {c:"ER",n:"Eritrea",cap:"Asmara",cont:"Africa",lat:15.18,lng:39.78,pop:3.7,cur:"Nakfa"},
+    {c:"SZ",n:"Eswatini",cap:"Mbabane",cont:"Africa",lat:-26.52,lng:31.47,pop:1.2,cur:"Lilangeni"},
+    {c:"ET",n:"Ethiopia",cap:"Addis Ababa",cont:"Africa",lat:9.15,lng:40.49,pop:126.5,cur:"Ethiopian Birr"},
+    {c:"GA",n:"Gabon",cap:"Libreville",cont:"Africa",lat:-0.80,lng:11.61,pop:2.4,cur:"Central African CFA Franc"},
+    {c:"GM",n:"Gambia",cap:"Banjul",cont:"Africa",lat:13.44,lng:-15.31,pop:2.7,cur:"Dalasi"},
+    {c:"GH",n:"Ghana",cap:"Accra",cont:"Africa",lat:7.95,lng:-1.02,pop:34.1,cur:"Ghanaian Cedi"},
+    {c:"GN",n:"Guinea",cap:"Conakry",cont:"Africa",lat:9.95,lng:-9.70,pop:14.2,cur:"Guinean Franc"},
+    {c:"GW",n:"Guinea-Bissau",cap:"Bissau",cont:"Africa",lat:11.80,lng:-15.18,pop:2.1,cur:"West African CFA Franc"},
+    {c:"KE",n:"Kenya",cap:"Nairobi",cont:"Africa",lat:-0.02,lng:37.91,pop:55.1,cur:"Kenyan Shilling"},
+    {c:"LS",n:"Lesotho",cap:"Maseru",cont:"Africa",lat:-29.61,lng:28.23,pop:2.3,cur:"Loti"},
+    {c:"LR",n:"Liberia",cap:"Monrovia",cont:"Africa",lat:6.43,lng:-9.43,pop:5.4,cur:"Liberian Dollar"},
+    {c:"LY",n:"Libya",cap:"Tripoli",cont:"Africa",lat:26.34,lng:17.23,pop:7.0,cur:"Libyan Dinar"},
+    {c:"MG",n:"Madagascar",cap:"Antananarivo",cont:"Africa",lat:-18.77,lng:46.87,pop:30.3,cur:"Malagasy Ariary"},
+    {c:"MW",n:"Malawi",cap:"Lilongwe",cont:"Africa",lat:-13.25,lng:34.30,pop:20.9,cur:"Malawian Kwacha"},
+    {c:"ML",n:"Mali",cap:"Bamako",cont:"Africa",lat:17.57,lng:-4.00,pop:23.3,cur:"West African CFA Franc"},
+    {c:"MR",n:"Mauritania",cap:"Nouakchott",cont:"Africa",lat:21.01,lng:-10.94,pop:4.9,cur:"Ouguiya"},
+    {c:"MU",n:"Mauritius",cap:"Port Louis",cont:"Africa",lat:-20.35,lng:57.55,pop:1.3,cur:"Mauritian Rupee"},
+    {c:"MA",n:"Morocco",cap:"Rabat",cont:"Africa",lat:31.79,lng:-7.09,pop:37.8,cur:"Moroccan Dirham"},
+    {c:"MZ",n:"Mozambique",cap:"Maputo",cont:"Africa",lat:-18.67,lng:35.53,pop:33.9,cur:"Metical"},
+    {c:"NA",n:"Namibia",cap:"Windhoek",cont:"Africa",lat:-22.96,lng:18.49,pop:2.6,cur:"Namibian Dollar"},
+    {c:"NE",n:"Niger",cap:"Niamey",cont:"Africa",lat:17.61,lng:8.08,pop:27.2,cur:"West African CFA Franc"},
+    {c:"NG",n:"Nigeria",cap:"Abuja",cont:"Africa",lat:9.08,lng:8.68,pop:223.8,cur:"Naira"},
+    {c:"RW",n:"Rwanda",cap:"Kigali",cont:"Africa",lat:-1.94,lng:29.87,pop:14.1,cur:"Rwandan Franc"},
+    {c:"ST",n:"S\u00e3o Tom\u00e9 and Pr\u00edncipe",cap:"S\u00e3o Tom\u00e9",cont:"Africa",lat:0.19,lng:6.61,pop:0.2,cur:"Dobra"},
+    {c:"SN",n:"Senegal",cap:"Dakar",cont:"Africa",lat:14.50,lng:-14.45,pop:17.9,cur:"West African CFA Franc"},
+    {c:"SC",n:"Seychelles",cap:"Victoria",cont:"Africa",lat:-4.68,lng:55.49,pop:0.1,cur:"Seychellois Rupee"},
+    {c:"SL",n:"Sierra Leone",cap:"Freetown",cont:"Africa",lat:8.46,lng:-11.78,pop:8.6,cur:"Leone"},
+    {c:"SO",n:"Somalia",cap:"Mogadishu",cont:"Africa",lat:5.15,lng:46.20,pop:18.1,cur:"Somali Shilling"},
+    {c:"ZA",n:"South Africa",cap:"Pretoria",cont:"Africa",lat:-30.56,lng:22.94,pop:60.4,cur:"South African Rand"},
+    {c:"SS",n:"South Sudan",cap:"Juba",cont:"Africa",lat:6.88,lng:31.31,pop:11.1,cur:"South Sudanese Pound"},
+    {c:"SD",n:"Sudan",cap:"Khartoum",cont:"Africa",lat:12.86,lng:30.22,pop:48.1,cur:"Sudanese Pound"},
+    {c:"TZ",n:"Tanzania",cap:"Dodoma",cont:"Africa",lat:-6.37,lng:34.89,pop:65.5,cur:"Tanzanian Shilling"},
+    {c:"TG",n:"Togo",cap:"Lom\u00e9",cont:"Africa",lat:8.62,lng:0.82,pop:9.0,cur:"West African CFA Franc"},
+    {c:"TN",n:"Tunisia",cap:"Tunis",cont:"Africa",lat:33.89,lng:9.54,pop:12.5,cur:"Tunisian Dinar"},
+    {c:"UG",n:"Uganda",cap:"Kampala",cont:"Africa",lat:1.37,lng:32.29,pop:48.6,cur:"Ugandan Shilling"},
+    {c:"ZM",n:"Zambia",cap:"Lusaka",cont:"Africa",lat:-13.13,lng:27.85,pop:20.6,cur:"Zambian Kwacha"},
+    {c:"ZW",n:"Zimbabwe",cap:"Harare",cont:"Africa",lat:-19.02,lng:29.15,pop:16.7,cur:"Zimbabwe Gold"},
+
+    // Asia
+    {c:"AF",n:"Afghanistan",cap:"Kabul",cont:"Asia",lat:33.94,lng:67.71,pop:42.2,cur:"Afghani"},
+    {c:"AM",n:"Armenia",cap:"Yerevan",cont:"Asia",lat:40.07,lng:45.04,pop:3.0,cur:"Armenian Dram"},
+    {c:"AZ",n:"Azerbaijan",cap:"Baku",cont:"Asia",lat:40.14,lng:47.58,pop:10.2,cur:"Azerbaijani Manat"},
+    {c:"BH",n:"Bahrain",cap:"Manama",cont:"Asia",lat:26.07,lng:50.56,pop:1.5,cur:"Bahraini Dinar"},
+    {c:"BD",n:"Bangladesh",cap:"Dhaka",cont:"Asia",lat:23.68,lng:90.36,pop:172.9,cur:"Taka"},
+    {c:"BT",n:"Bhutan",cap:"Thimphu",cont:"Asia",lat:27.51,lng:90.43,pop:0.8,cur:"Ngultrum"},
+    {c:"BN",n:"Brunei",cap:"Bandar Seri Begawan",cont:"Asia",lat:4.54,lng:114.73,pop:0.5,cur:"Brunei Dollar"},
+    {c:"KH",n:"Cambodia",cap:"Phnom Penh",cont:"Asia",lat:12.57,lng:104.99,pop:17.2,cur:"Riel"},
+    {c:"CN",n:"China",cap:"Beijing",cont:"Asia",lat:35.86,lng:104.20,pop:1425.7,cur:"Renminbi (Yuan)"},
+    {c:"CY",n:"Cyprus",cap:"Nicosia",cont:"Asia",lat:35.13,lng:33.43,pop:1.3,cur:"Euro"},
+    {c:"GE",n:"Georgia",cap:"Tbilisi",cont:"Asia",lat:42.32,lng:43.36,pop:3.7,cur:"Georgian Lari"},
+    {c:"IN",n:"India",cap:"New Delhi",cont:"Asia",lat:20.59,lng:78.96,pop:1428.6,cur:"Indian Rupee"},
+    {c:"ID",n:"Indonesia",cap:"Jakarta",cont:"Asia",lat:-0.79,lng:113.92,pop:277.5,cur:"Rupiah"},
+    {c:"IR",n:"Iran",cap:"Tehran",cont:"Asia",lat:32.43,lng:53.69,pop:89.2,cur:"Iranian Rial"},
+    {c:"IQ",n:"Iraq",cap:"Baghdad",cont:"Asia",lat:33.22,lng:43.68,pop:44.5,cur:"Iraqi Dinar"},
+    {c:"IL",n:"Israel",cap:"Jerusalem",cont:"Asia",lat:31.05,lng:34.85,pop:9.8,cur:"Israeli Shekel"},
+    {c:"JP",n:"Japan",cap:"Tokyo",cont:"Asia",lat:36.20,lng:138.25,pop:123.3,cur:"Japanese Yen"},
+    {c:"JO",n:"Jordan",cap:"Amman",cont:"Asia",lat:30.59,lng:36.24,pop:11.3,cur:"Jordanian Dinar"},
+    {c:"KZ",n:"Kazakhstan",cap:"Astana",cont:"Asia",lat:48.02,lng:66.92,pop:19.8,cur:"Tenge"},
+    {c:"KW",n:"Kuwait",cap:"Kuwait City",cont:"Asia",lat:29.31,lng:47.48,pop:4.3,cur:"Kuwaiti Dinar"},
+    {c:"KG",n:"Kyrgyzstan",cap:"Bishkek",cont:"Asia",lat:41.20,lng:74.77,pop:7.0,cur:"Kyrgyzstani Som"},
+    {c:"LA",n:"Laos",cap:"Vientiane",cont:"Asia",lat:19.86,lng:102.50,pop:7.5,cur:"Lao Kip"},
+    {c:"LB",n:"Lebanon",cap:"Beirut",cont:"Asia",lat:33.85,lng:35.86,pop:5.5,cur:"Lebanese Pound"},
+    {c:"MY",n:"Malaysia",cap:"Kuala Lumpur",cont:"Asia",lat:4.21,lng:101.98,pop:34.3,cur:"Malaysian Ringgit"},
+    {c:"MV",n:"Maldives",cap:"Mal\u00e9",cont:"Asia",lat:3.20,lng:73.22,pop:0.5,cur:"Maldivian Rufiyaa"},
+    {c:"MN",n:"Mongolia",cap:"Ulaanbaatar",cont:"Asia",lat:46.86,lng:103.85,pop:3.4,cur:"Mongolian T\u00f6gr\u00f6g"},
+    {c:"MM",n:"Myanmar",cap:"Naypyidaw",cont:"Asia",lat:21.91,lng:95.96,pop:54.2,cur:"Myanmar Kyat"},
+    {c:"NP",n:"Nepal",cap:"Kathmandu",cont:"Asia",lat:28.39,lng:84.12,pop:30.9,cur:"Nepalese Rupee"},
+    {c:"KP",n:"North Korea",cap:"Pyongyang",cont:"Asia",lat:40.34,lng:127.51,pop:26.2,cur:"North Korean Won"},
+    {c:"OM",n:"Oman",cap:"Muscat",cont:"Asia",lat:21.47,lng:55.98,pop:4.6,cur:"Omani Rial"},
+    {c:"PK",n:"Pakistan",cap:"Islamabad",cont:"Asia",lat:30.38,lng:69.35,pop:231.4,cur:"Pakistani Rupee"},
+    {c:"PS",n:"Palestine",cap:"Ramallah",cont:"Asia",lat:31.95,lng:35.23,pop:5.4,cur:"Israeli Shekel"},
+    {c:"PH",n:"Philippines",cap:"Manila",cont:"Asia",lat:12.88,lng:121.77,pop:117.3,cur:"Philippine Peso"},
+    {c:"QA",n:"Qatar",cap:"Doha",cont:"Asia",lat:25.35,lng:51.18,pop:2.7,cur:"Qatari Riyal"},
+    {c:"SA",n:"Saudi Arabia",cap:"Riyadh",cont:"Asia",lat:23.89,lng:45.08,pop:36.9,cur:"Saudi Riyal"},
+    {c:"SG",n:"Singapore",cap:"Singapore",cont:"Asia",lat:1.35,lng:103.82,pop:6.0,cur:"Singapore Dollar"},
+    {c:"KR",n:"South Korea",cap:"Seoul",cont:"Asia",lat:35.91,lng:127.77,pop:51.7,cur:"South Korean Won"},
+    {c:"LK",n:"Sri Lanka",cap:"Sri Jayawardenepura Kotte",cont:"Asia",lat:7.87,lng:80.77,pop:22.2,cur:"Sri Lankan Rupee"},
+    {c:"SY",n:"Syria",cap:"Damascus",cont:"Asia",lat:34.80,lng:39.00,pop:23.2,cur:"Syrian Pound"},
+    {c:"TW",n:"Taiwan",cap:"Taipei",cont:"Asia",lat:23.70,lng:120.96,pop:23.9,cur:"New Taiwan Dollar"},
+    {c:"TJ",n:"Tajikistan",cap:"Dushanbe",cont:"Asia",lat:38.86,lng:71.28,pop:10.1,cur:"Somoni"},
+    {c:"TH",n:"Thailand",cap:"Bangkok",cont:"Asia",lat:15.87,lng:100.99,pop:71.8,cur:"Thai Baht"},
+    {c:"TL",n:"Timor-Leste",cap:"Dili",cont:"Asia",lat:-8.87,lng:125.73,pop:1.4,cur:"United States Dollar"},
+    {c:"TR",n:"Turkey",cap:"Ankara",cont:"Asia",lat:38.96,lng:35.24,pop:85.8,cur:"Turkish Lira"},
+    {c:"TM",n:"Turkmenistan",cap:"Ashgabat",cont:"Asia",lat:38.97,lng:59.56,pop:6.5,cur:"Turkmenistani Manat"},
+    {c:"AE",n:"United Arab Emirates",cap:"Abu Dhabi",cont:"Asia",lat:23.42,lng:53.85,pop:9.4,cur:"UAE Dirham"},
+    {c:"UZ",n:"Uzbekistan",cap:"Tashkent",cont:"Asia",lat:41.38,lng:64.59,pop:35.6,cur:"Uzbekistani Som"},
+    {c:"VN",n:"Vietnam",cap:"Hanoi",cont:"Asia",lat:14.06,lng:108.28,pop:99.5,cur:"Vietnamese Dong"},
+    {c:"YE",n:"Yemen",cap:"Sana'a",cont:"Asia",lat:15.55,lng:48.52,pop:34.4,cur:"Yemeni Rial"},
+
+    // Europe
+    {c:"AL",n:"Albania",cap:"Tirana",cont:"Europe",lat:41.15,lng:20.17,pop:2.8,cur:"Albanian Lek"},
+    {c:"AD",n:"Andorra",cap:"Andorra la Vella",cont:"Europe",lat:42.55,lng:1.60,pop:0.08,cur:"Euro"},
+    {c:"AT",n:"Austria",cap:"Vienna",cont:"Europe",lat:47.52,lng:14.55,pop:9.1,cur:"Euro"},
+    {c:"BY",n:"Belarus",cap:"Minsk",cont:"Europe",lat:53.71,lng:27.95,pop:9.2,cur:"Belarusian Ruble"},
+    {c:"BE",n:"Belgium",cap:"Brussels",cont:"Europe",lat:50.50,lng:4.47,pop:11.7,cur:"Euro"},
+    {c:"BA",n:"Bosnia and Herzegovina",cap:"Sarajevo",cont:"Europe",lat:43.92,lng:17.68,pop:3.2,cur:"Convertible Mark"},
+    {c:"BG",n:"Bulgaria",cap:"Sofia",cont:"Europe",lat:42.73,lng:25.49,pop:6.5,cur:"Bulgarian Lev"},
+    {c:"HR",n:"Croatia",cap:"Zagreb",cont:"Europe",lat:45.10,lng:15.20,pop:3.9,cur:"Euro"},
+    {c:"CZ",n:"Czech Republic",cap:"Prague",cont:"Europe",lat:49.82,lng:15.47,pop:10.9,cur:"Czech Koruna"},
+    {c:"DK",n:"Denmark",cap:"Copenhagen",cont:"Europe",lat:56.26,lng:9.50,pop:5.9,cur:"Danish Krone"},
+    {c:"EE",n:"Estonia",cap:"Tallinn",cont:"Europe",lat:58.60,lng:25.01,pop:1.4,cur:"Euro"},
+    {c:"FI",n:"Finland",cap:"Helsinki",cont:"Europe",lat:61.92,lng:25.75,pop:5.6,cur:"Euro"},
+    {c:"FR",n:"France",cap:"Paris",cont:"Europe",lat:46.23,lng:2.21,pop:68.2,cur:"Euro"},
+    {c:"DE",n:"Germany",cap:"Berlin",cont:"Europe",lat:51.17,lng:10.45,pop:84.5,cur:"Euro"},
+    {c:"GR",n:"Greece",cap:"Athens",cont:"Europe",lat:39.07,lng:21.82,pop:10.3,cur:"Euro"},
+    {c:"HU",n:"Hungary",cap:"Budapest",cont:"Europe",lat:47.16,lng:19.50,pop:9.6,cur:"Hungarian Forint"},
+    {c:"IS",n:"Iceland",cap:"Reykjavik",cont:"Europe",lat:64.96,lng:-19.02,pop:0.4,cur:"Icelandic Kr\u00f3na"},
+    {c:"IE",n:"Ireland",cap:"Dublin",cont:"Europe",lat:53.14,lng:-7.69,pop:5.1,cur:"Euro"},
+    {c:"IT",n:"Italy",cap:"Rome",cont:"Europe",lat:41.87,lng:12.57,pop:58.9,cur:"Euro"},
+    {c:"XK",n:"Kosovo",cap:"Pristina",cont:"Europe",lat:42.60,lng:20.90,pop:1.8,cur:"Euro"},
+    {c:"LV",n:"Latvia",cap:"Riga",cont:"Europe",lat:56.88,lng:24.60,pop:1.8,cur:"Euro"},
+    {c:"LI",n:"Liechtenstein",cap:"Vaduz",cont:"Europe",lat:47.17,lng:9.56,pop:0.04,cur:"Swiss Franc"},
+    {c:"LT",n:"Lithuania",cap:"Vilnius",cont:"Europe",lat:55.17,lng:23.88,pop:2.7,cur:"Euro"},
+    {c:"LU",n:"Luxembourg",cap:"Luxembourg City",cont:"Europe",lat:49.82,lng:6.13,pop:0.7,cur:"Euro"},
+    {c:"MT",n:"Malta",cap:"Valletta",cont:"Europe",lat:35.94,lng:14.38,pop:0.5,cur:"Euro"},
+    {c:"MD",n:"Moldova",cap:"Chi\u0219in\u0103u",cont:"Europe",lat:47.41,lng:28.37,pop:2.6,cur:"Moldovan Leu"},
+    {c:"MC",n:"Monaco",cap:"Monaco",cont:"Europe",lat:43.74,lng:7.42,pop:0.04,cur:"Euro"},
+    {c:"ME",n:"Montenegro",cap:"Podgorica",cont:"Europe",lat:42.71,lng:19.37,pop:0.6,cur:"Euro"},
+    {c:"NL",n:"Netherlands",cap:"Amsterdam",cont:"Europe",lat:52.13,lng:5.29,pop:17.9,cur:"Euro"},
+    {c:"MK",n:"North Macedonia",cap:"Skopje",cont:"Europe",lat:41.51,lng:21.75,pop:1.8,cur:"Macedonian Denar"},
+    {c:"NO",n:"Norway",cap:"Oslo",cont:"Europe",lat:60.47,lng:8.47,pop:5.5,cur:"Norwegian Krone"},
+    {c:"PL",n:"Poland",cap:"Warsaw",cont:"Europe",lat:51.92,lng:19.15,pop:36.8,cur:"Polish Z\u0142oty"},
+    {c:"PT",n:"Portugal",cap:"Lisbon",cont:"Europe",lat:39.40,lng:-8.22,pop:10.3,cur:"Euro"},
+    {c:"RO",n:"Romania",cap:"Bucharest",cont:"Europe",lat:45.94,lng:24.97,pop:19.1,cur:"Romanian Leu"},
+    {c:"RU",n:"Russia",cap:"Moscow",cont:"Europe",lat:61.52,lng:105.32,pop:144.2,cur:"Russian Ruble"},
+    {c:"SM",n:"San Marino",cap:"San Marino",cont:"Europe",lat:43.94,lng:12.46,pop:0.03,cur:"Euro"},
+    {c:"RS",n:"Serbia",cap:"Belgrade",cont:"Europe",lat:44.02,lng:21.00,pop:6.6,cur:"Serbian Dinar"},
+    {c:"SK",n:"Slovakia",cap:"Bratislava",cont:"Europe",lat:48.67,lng:19.70,pop:5.4,cur:"Euro"},
+    {c:"SI",n:"Slovenia",cap:"Ljubljana",cont:"Europe",lat:46.15,lng:14.99,pop:2.1,cur:"Euro"},
+    {c:"ES",n:"Spain",cap:"Madrid",cont:"Europe",lat:40.46,lng:-3.75,pop:48.0,cur:"Euro"},
+    {c:"SE",n:"Sweden",cap:"Stockholm",cont:"Europe",lat:60.13,lng:18.64,pop:10.5,cur:"Swedish Krona"},
+    {c:"CH",n:"Switzerland",cap:"Bern",cont:"Europe",lat:46.82,lng:8.23,pop:8.8,cur:"Swiss Franc"},
+    {c:"UA",n:"Ukraine",cap:"Kyiv",cont:"Europe",lat:48.38,lng:31.17,pop:37.0,cur:"Ukrainian Hryvnia"},
+    {c:"GB",n:"United Kingdom",cap:"London",cont:"Europe",lat:55.38,lng:-3.44,pop:67.7,cur:"Pound Sterling"},
+    {c:"VA",n:"Vatican City",cap:"Vatican City",cont:"Europe",lat:41.90,lng:12.45,pop:0.0008,cur:"Euro"},
+
+    // North America
+    {c:"AG",n:"Antigua and Barbuda",cap:"St. John's",cont:"North America",lat:17.06,lng:-61.80,pop:0.1,cur:"East Caribbean Dollar"},
+    {c:"BS",n:"Bahamas",cap:"Nassau",cont:"North America",lat:25.03,lng:-77.40,pop:0.4,cur:"Bahamian Dollar"},
+    {c:"BB",n:"Barbados",cap:"Bridgetown",cont:"North America",lat:13.19,lng:-59.54,pop:0.3,cur:"Barbadian Dollar"},
+    {c:"BZ",n:"Belize",cap:"Belmopan",cont:"North America",lat:17.19,lng:-88.50,pop:0.4,cur:"Belize Dollar"},
+    {c:"CA",n:"Canada",cap:"Ottawa",cont:"North America",lat:56.13,lng:-106.35,pop:40.1,cur:"Canadian Dollar"},
+    {c:"CR",n:"Costa Rica",cap:"San Jos\u00e9",cont:"North America",lat:9.75,lng:-83.75,pop:5.2,cur:"Costa Rican Col\u00f3n"},
+    {c:"CU",n:"Cuba",cap:"Havana",cont:"North America",lat:21.52,lng:-77.78,pop:11.3,cur:"Cuban Peso"},
+    {c:"DM",n:"Dominica",cap:"Roseau",cont:"North America",lat:15.41,lng:-61.37,pop:0.07,cur:"East Caribbean Dollar"},
+    {c:"DO",n:"Dominican Republic",cap:"Santo Domingo",cont:"North America",lat:18.74,lng:-70.16,pop:11.2,cur:"Dominican Peso"},
+    {c:"SV",n:"El Salvador",cap:"San Salvador",cont:"North America",lat:13.79,lng:-88.90,pop:6.3,cur:"United States Dollar"},
+    {c:"GD",n:"Grenada",cap:"St. George's",cont:"North America",lat:12.12,lng:-61.68,pop:0.1,cur:"East Caribbean Dollar"},
+    {c:"GT",n:"Guatemala",cap:"Guatemala City",cont:"North America",lat:15.78,lng:-90.23,pop:17.6,cur:"Guatemalan Quetzal"},
+    {c:"HT",n:"Haiti",cap:"Port-au-Prince",cont:"North America",lat:18.97,lng:-72.29,pop:11.6,cur:"Haitian Gourde"},
+    {c:"HN",n:"Honduras",cap:"Tegucigalpa",cont:"North America",lat:15.20,lng:-86.24,pop:10.4,cur:"Honduran Lempira"},
+    {c:"JM",n:"Jamaica",cap:"Kingston",cont:"North America",lat:18.11,lng:-77.30,pop:2.8,cur:"Jamaican Dollar"},
+    {c:"MX",n:"Mexico",cap:"Mexico City",cont:"North America",lat:23.63,lng:-102.55,pop:128.9,cur:"Mexican Peso"},
+    {c:"NI",n:"Nicaragua",cap:"Managua",cont:"North America",lat:12.87,lng:-85.21,pop:7.0,cur:"Nicaraguan C\u00f3rdoba"},
+    {c:"PA",n:"Panama",cap:"Panama City",cont:"North America",lat:8.54,lng:-80.78,pop:4.4,cur:"Balboa"},
+    {c:"KN",n:"Saint Kitts and Nevis",cap:"Basseterre",cont:"North America",lat:17.36,lng:-62.78,pop:0.05,cur:"East Caribbean Dollar"},
+    {c:"LC",n:"Saint Lucia",cap:"Castries",cont:"North America",lat:13.91,lng:-60.98,pop:0.2,cur:"East Caribbean Dollar"},
+    {c:"VC",n:"Saint Vincent and the Grenadines",cap:"Kingstown",cont:"North America",lat:12.98,lng:-61.29,pop:0.1,cur:"East Caribbean Dollar"},
+    {c:"TT",n:"Trinidad and Tobago",cap:"Port of Spain",cont:"North America",lat:10.69,lng:-61.22,pop:1.5,cur:"Trinidad and Tobago Dollar"},
+    {c:"US",n:"United States",cap:"Washington, D.C.",cont:"North America",lat:37.09,lng:-95.71,pop:334.9,cur:"United States Dollar"},
+
+    // South America
+    {c:"AR",n:"Argentina",cap:"Buenos Aires",cont:"South America",lat:-38.42,lng:-63.62,pop:46.7,cur:"Argentine Peso"},
+    {c:"BO",n:"Bolivia",cap:"Sucre",cont:"South America",lat:-16.29,lng:-63.59,pop:12.4,cur:"Boliviano"},
+    {c:"BR",n:"Brazil",cap:"Bras\u00edlia",cont:"South America",lat:-14.24,lng:-51.93,pop:216.4,cur:"Brazilian Real"},
+    {c:"CL",n:"Chile",cap:"Santiago",cont:"South America",lat:-35.68,lng:-71.54,pop:19.5,cur:"Chilean Peso"},
+    {c:"CO",n:"Colombia",cap:"Bogot\u00e1",cont:"South America",lat:4.57,lng:-74.30,pop:52.1,cur:"Colombian Peso"},
+    {c:"EC",n:"Ecuador",cap:"Quito",cont:"South America",lat:-1.83,lng:-78.18,pop:18.2,cur:"United States Dollar"},
+    {c:"GY",n:"Guyana",cap:"Georgetown",cont:"South America",lat:4.86,lng:-58.93,pop:0.8,cur:"Guyanese Dollar"},
+    {c:"PY",n:"Paraguay",cap:"Asunci\u00f3n",cont:"South America",lat:-23.44,lng:-58.44,pop:7.0,cur:"Paraguayan Guaran\u00ed"},
+    {c:"PE",n:"Peru",cap:"Lima",cont:"South America",lat:-9.19,lng:-75.02,pop:34.0,cur:"Peruvian Sol"},
+    {c:"SR",n:"Suriname",cap:"Paramaribo",cont:"South America",lat:3.92,lng:-56.03,pop:0.6,cur:"Surinamese Dollar"},
+    {c:"UY",n:"Uruguay",cap:"Montevideo",cont:"South America",lat:-32.52,lng:-55.77,pop:3.4,cur:"Uruguayan Peso"},
+    {c:"VE",n:"Venezuela",cap:"Caracas",cont:"South America",lat:6.42,lng:-66.59,pop:28.4,cur:"Venezuelan Bol\u00edvar"},
+
+    // Oceania
+    {c:"AU",n:"Australia",cap:"Canberra",cont:"Oceania",lat:-25.27,lng:133.78,pop:26.4,cur:"Australian Dollar"},
+    {c:"FJ",n:"Fiji",cap:"Suva",cont:"Oceania",lat:-17.71,lng:178.07,pop:0.9,cur:"Fijian Dollar"},
+    {c:"KI",n:"Kiribati",cap:"Tarawa",cont:"Oceania",lat:-3.37,lng:-168.73,pop:0.1,cur:"Australian Dollar"},
+    {c:"MH",n:"Marshall Islands",cap:"Majuro",cont:"Oceania",lat:7.13,lng:171.18,pop:0.04,cur:"United States Dollar"},
+    {c:"FM",n:"Micronesia",cap:"Palikir",cont:"Oceania",lat:7.43,lng:150.55,pop:0.1,cur:"United States Dollar"},
+    {c:"NR",n:"Nauru",cap:"Yaren",cont:"Oceania",lat:-0.52,lng:166.93,pop:0.01,cur:"Australian Dollar"},
+    {c:"NZ",n:"New Zealand",cap:"Wellington",cont:"Oceania",lat:-40.90,lng:174.89,pop:5.2,cur:"New Zealand Dollar"},
+    {c:"PW",n:"Palau",cap:"Ngerulmud",cont:"Oceania",lat:7.51,lng:134.58,pop:0.02,cur:"United States Dollar"},
+    {c:"PG",n:"Papua New Guinea",cap:"Port Moresby",cont:"Oceania",lat:-6.31,lng:143.96,pop:10.3,cur:"Papua New Guinean Kina"},
+    {c:"WS",n:"Samoa",cap:"Apia",cont:"Oceania",lat:-13.76,lng:-172.10,pop:0.2,cur:"Samoan T\u0101l\u0101"},
+    {c:"SB",n:"Solomon Islands",cap:"Honiara",cont:"Oceania",lat:-9.65,lng:160.16,pop:0.7,cur:"Solomon Islands Dollar"},
+    {c:"TO",n:"Tonga",cap:"Nuku\u02bbalofa",cont:"Oceania",lat:-21.18,lng:-175.20,pop:0.1,cur:"Tongan Pa\u02bbanga"},
+    {c:"TV",n:"Tuvalu",cap:"Funafuti",cont:"Oceania",lat:-7.11,lng:177.65,pop:0.01,cur:"Australian Dollar"},
+    {c:"VU",n:"Vanuatu",cap:"Port Vila",cont:"Oceania",lat:-15.38,lng:166.96,pop:0.3,cur:"Vanuatu Vatu"}
+];
+
+// ==================== ISO NUMERIC TO ALPHA-2 MAPPING ====================
+const ISO_NUM = {
+    "004":"AF","008":"AL","012":"DZ","020":"AD","024":"AO","028":"AG","032":"AR",
+    "051":"AM","036":"AU","040":"AT","031":"AZ","044":"BS","048":"BH","050":"BD",
+    "052":"BB","112":"BY","056":"BE","084":"BZ","204":"BJ","064":"BT","068":"BO",
+    "070":"BA","072":"BW","076":"BR","096":"BN","100":"BG","854":"BF","108":"BI",
+    "132":"CV","116":"KH","120":"CM","124":"CA","140":"CF","148":"TD","152":"CL",
+    "156":"CN","170":"CO","174":"KM","178":"CG","180":"CD","188":"CR","384":"CI",
+    "191":"HR","192":"CU","196":"CY","203":"CZ","208":"DK","262":"DJ","212":"DM",
+    "214":"DO","218":"EC","818":"EG","222":"SV","226":"GQ","232":"ER","233":"EE",
+    "748":"SZ","231":"ET","242":"FJ","246":"FI","250":"FR","266":"GA","270":"GM",
+    "268":"GE","276":"DE","288":"GH","300":"GR","308":"GD","320":"GT","324":"GN",
+    "624":"GW","328":"GY","332":"HT","340":"HN","348":"HU","352":"IS","356":"IN",
+    "360":"ID","364":"IR","368":"IQ","372":"IE","376":"IL","380":"IT","388":"JM",
+    "392":"JP","400":"JO","398":"KZ","404":"KE","296":"KI","408":"KP","410":"KR",
+    "414":"KW","417":"KG","418":"LA","428":"LV","422":"LB","426":"LS","430":"LR",
+    "434":"LY","438":"LI","440":"LT","442":"LU","450":"MG","454":"MW","458":"MY",
+    "462":"MV","466":"ML","470":"MT","584":"MH","478":"MR","480":"MU","484":"MX",
+    "583":"FM","498":"MD","492":"MC","496":"MN","499":"ME","504":"MA","508":"MZ",
+    "104":"MM","516":"NA","520":"NR","524":"NP","528":"NL","554":"NZ","558":"NI",
+    "562":"NE","566":"NG","807":"MK","578":"NO","512":"OM","586":"PK","585":"PW",
+    "275":"PS","591":"PA","598":"PG","600":"PY","604":"PE","608":"PH","616":"PL",
+    "620":"PT","634":"QA","642":"RO","643":"RU","646":"RW","659":"KN","662":"LC",
+    "670":"VC","882":"WS","674":"SM","678":"ST","682":"SA","686":"SN","688":"RS",
+    "690":"SC","694":"SL","702":"SG","703":"SK","705":"SI","090":"SB","706":"SO",
+    "710":"ZA","728":"SS","724":"ES","144":"LK","729":"SD","740":"SR","752":"SE",
+    "756":"CH","760":"SY","158":"TW","762":"TJ","834":"TZ","764":"TH","626":"TL",
+    "768":"TG","776":"TO","780":"TT","788":"TN","792":"TR","795":"TM","798":"TV",
+    "800":"UG","804":"UA","784":"AE","826":"GB","840":"US","858":"UY","860":"UZ",
+    "548":"VU","336":"VA","862":"VE","704":"VN","887":"YE","894":"ZM","716":"ZW",
+    "-99":"XK"
+};
+
+// ==================== GAME ENGINE ====================
+const EARTH_RADIUS = 6371;
+
+function haversine(lat1, lng1, lat2, lng2) {
+    const toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng/2)**2;
+    return EARTH_RADIUS * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function bearing(lat1, lng1, lat2, lng2) {
+    // Use simple map-based direction (matches what users see on a flat map)
+    // rather than great circle bearing which can be counter-intuitive
+    let dLng = lat2 === undefined ? 0 : lng2 - lng1;
+    // Normalize longitude difference to [-180, 180] for shortest path
+    if (dLng > 180) dLng -= 360;
+    if (dLng < -180) dLng += 360;
+    const dLat = lat2 - lat1;
+    return (Math.atan2(dLng, dLat) * 180 / Math.PI + 360) % 360;
+}
+
+function directionArrow(deg) {
+    const arrows = ['\u2B06\uFE0F','\u2197\uFE0F','\u27A1\uFE0F','\u2198\uFE0F','\u2B07\uFE0F','\u2199\uFE0F','\u2B05\uFE0F','\u2196\uFE0F'];
+    return arrows[Math.round(deg / 45) % 8];
+}
+
+function getFlag(code) {
+    if (!code || code.length !== 2) return '\uD83C\uDFF3\uFE0F';
+    return String.fromCodePoint(...[...code.toUpperCase()].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+}
+
+function proximity(dist) {
+    const maxDist = 20000;
+    return Math.max(0, Math.round((1 - dist / maxDist) * 100));
+}
+
+function proximityColor(pct) {
+    // Smooth gradient: white/cream (0%) → pale yellow → gold → orange → red (99%)
+    // Uses a multi-stop gradient with linear interpolation between stops.
+    const stops = [
+        {p: 0,  r: 240, g: 235, b: 220}, // warm cream/white
+        {p: 10, r: 245, g: 235, b: 200}, // ivory
+        {p: 20, r: 250, g: 235, b: 170}, // pale yellow
+        {p: 30, r: 253, g: 230, b: 138}, // light yellow
+        {p: 40, r: 253, g: 215, b: 100}, // yellow
+        {p: 50, r: 251, g: 191, b: 60},  // gold
+        {p: 60, r: 249, g: 163, b: 40},  // amber
+        {p: 70, r: 245, g: 130, b: 30},  // orange
+        {p: 80, r: 239, g: 90,  b: 30},  // dark orange
+        {p: 90, r: 225, g: 50,  b: 30},  // red-orange
+        {p: 99, r: 200, g: 20,  b: 20},  // deep red
+    ];
+
+    const clamped = Math.max(0, Math.min(99, pct));
+
+    // Find surrounding stops
+    let lo = stops[0], hi = stops[stops.length - 1];
+    for (let i = 0; i < stops.length - 1; i++) {
+        if (clamped >= stops[i].p && clamped <= stops[i + 1].p) {
+            lo = stops[i];
+            hi = stops[i + 1];
+            break;
+        }
+    }
+
+    const t = hi.p === lo.p ? 0 : (clamped - lo.p) / (hi.p - lo.p);
+    const r = Math.round(lo.r + (hi.r - lo.r) * t);
+    const g = Math.round(lo.g + (hi.g - lo.g) * t);
+    const b = Math.round(lo.b + (hi.b - lo.b) * t);
+
+    return `rgb(${r},${g},${b})`;
+}
+
+function proximityEmoji(pct) {
+    if (pct === 100) return '\uD83D\uDFE9'; // green
+    if (pct >= 75) return '\uD83D\uDFE5';   // red - close
+    if (pct >= 50) return '\uD83D\uDFE7';   // orange
+    if (pct >= 25) return '\uD83D\uDFE8';   // yellow
+    return '\u2B1C';                         // white - far
+}
+
+function getDailyCountry() {
+    const today = new Date();
+    const dateStr = `${today.getFullYear()}-${today.getMonth()+1}-${today.getDate()}`;
+    let hash = 0;
+    for (let i = 0; i < dateStr.length; i++) {
+        hash = ((hash << 5) - hash) + dateStr.charCodeAt(i);
+        hash |= 0;
+    }
+    const idx = Math.abs(hash) % COUNTRIES.length;
+    return COUNTRIES[idx];
+}
+
+function getPuzzleNumber() {
+    const start = new Date(2025, 0, 1);
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    start.setHours(0,0,0,0);
+    return Math.floor((today - start) / 86400000) + 1;
+}
+
+// ==================== GAME STATE ====================
+let target = getDailyCountry();
+let guesses = [];
+let hintsUsed = 0;
+let gameWon = false;
+let selectedAutocompleteIdx = -1;
+
+// Quiz state
+let quizQuestions = [];
+let quizCurrentQ = 0;
+let quizScore = 0;
+let quizAnswered = false;
+let quizResults = []; // track correct/wrong per question
+
+const HINTS = [
+    () => `Continent: <span>${target.cont}</span>`,
+    () => `First letter: <span>${target.n[0]}</span>`,
+    () => `Capital starts with: <span>${target.cap[0]}</span>`,
+    () => `Capital: <span>${target.cap}</span>`,
+    () => `Flag: <span>${getFlag(target.c)}</span>`
+];
+
+function loadState() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('geoquest_state') || '{}');
+        const today = new Date().toDateString();
+        if (saved.date === today) {
+            guesses = saved.guesses || [];
+            hintsUsed = saved.hintsUsed || 0;
+            gameWon = saved.gameWon || false;
+        }
+    } catch(e) {}
+}
+
+function saveState() {
+    localStorage.setItem('geoquest_state', JSON.stringify({
+        date: new Date().toDateString(),
+        guesses,
+        hintsUsed,
+        gameWon
+    }));
+}
+
+function loadStats() {
+    try { return JSON.parse(localStorage.getItem('geoquest_stats') || '{}'); }
+    catch(e) { return {}; }
+}
+
+function saveStats(stats) {
+    localStorage.setItem('geoquest_stats', JSON.stringify(stats));
+}
+
+// ==================== TOPOJSON DECODER ====================
+function topoFeature(topology, obj) {
+    // Decode quantized arcs
+    const rawArcs = topology.arcs.map(arc => {
+        const decoded = [];
+        let x = 0, y = 0;
+        arc.forEach(pt => {
+            x += pt[0]; y += pt[1];
+            if (topology.transform) {
+                decoded.push([
+                    x * topology.transform.scale[0] + topology.transform.translate[0],
+                    y * topology.transform.scale[1] + topology.transform.translate[1]
+                ]);
+            } else {
+                decoded.push([x, y]);
+            }
+        });
+        return decoded;
+    });
+
+    function decodeArc(idx) {
+        return idx < 0 ? rawArcs[~idx].slice().reverse() : rawArcs[idx].slice();
+    }
+
+    function ring(indices) {
+        const pts = [];
+        indices.forEach(idx => {
+            const arc = decodeArc(idx);
+            arc.forEach((p, i) => { if (i > 0 || pts.length === 0) pts.push(p); });
+        });
+        return pts;
+    }
+
+    function geometry(g) {
+        if (g.type === 'Polygon') return { type: 'Polygon', coordinates: g.arcs.map(ring) };
+        if (g.type === 'MultiPolygon') return { type: 'MultiPolygon', coordinates: g.arcs.map(p => p.map(ring)) };
+        return { type: g.type, coordinates: g.coordinates };
+    }
+
+    return {
+        type: 'FeatureCollection',
+        features: obj.geometries.map(g => ({
+            type: 'Feature',
+            id: g.id,
+            properties: g.properties || {},
+            geometry: geometry(g)
+        }))
+    };
+}
+
+// ==================== SVG MAP RENDERING ====================
+const SVG_W = 960, SVG_H = 480;
+const countryPaths = {}; // alpha2 -> SVG path element
+
+function projX(lng) { return ((lng + 180) / 360) * SVG_W; }
+function projY(lat) { return ((90 - lat) / 180) * SVG_H; }
+
+function splitRingAtAntimeridian(ring) {
+    // Split a ring into segments whenever it crosses the antimeridian (|lng jump| > 170)
+    const segments = [];
+    let current = [ring[0]];
+    for (let i = 1; i < ring.length; i++) {
+        const prevLng = ring[i-1][0];
+        const curLng = ring[i][0];
+        if (Math.abs(curLng - prevLng) > 170) {
+            // Antimeridian crossing - start a new segment
+            segments.push(current);
+            current = [];
+        }
+        current.push(ring[i]);
+    }
+    segments.push(current);
+    return segments;
+}
+
+function geoToSVGPath(geom) {
+    let d = '';
+    const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+    polys.forEach(polygon => {
+        polygon.forEach(ring => {
+            const segments = splitRingAtAntimeridian(ring);
+            segments.forEach(seg => {
+                if (seg.length < 2) return;
+                seg.forEach((pt, i) => {
+                    d += (i === 0 ? 'M' : 'L') + projX(pt[0]).toFixed(1) + ',' + projY(pt[1]).toFixed(1);
+                });
+                d += 'Z';
+            });
+        });
+    });
+    return d;
+}
+
+async function initMap() {
+    try {
+        const resp = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+        const topo = await resp.json();
+        const geo = topoFeature(topo, topo.objects.countries);
+
+        const container = document.getElementById('mapContainer');
+        const loading = document.getElementById('mapLoading');
+
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', `0 0 ${SVG_W} ${SVG_H}`);
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+        // Background rect
+        const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        bg.setAttribute('width', SVG_W);
+        bg.setAttribute('height', SVG_H);
+        bg.setAttribute('fill', '#dce6f2');
+        svg.appendChild(bg);
+
+        geo.features.forEach(f => {
+            if (!f.geometry || !f.geometry.coordinates) return;
+            const pathD = geoToSVGPath(f.geometry);
+            if (!pathD) return;
+
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', pathD);
+            path.setAttribute('class', 'country-path');
+
+            const alpha2 = ISO_NUM[String(f.id)] || ISO_NUM[f.id];
+            if (alpha2) {
+                path.dataset.code = alpha2;
+                countryPaths[alpha2] = path;
+            }
+
+            svg.appendChild(path);
+        });
+
+        if (loading) loading.remove();
+        container.appendChild(svg);
+
+        // Apply any existing guesses to the map
+        drawMap();
+    } catch (e) {
+        const loading = document.getElementById('mapLoading');
+        if (loading) loading.textContent = 'Could not load map. Game still works below!';
+    }
+}
+
+function drawMap() {
+    // Reset all countries to default
+    Object.values(countryPaths).forEach(p => {
+        p.setAttribute('class', 'country-path');
+        p.style.fill = '';
+    });
+
+    // Color guessed countries
+    guesses.forEach(g => {
+        const path = countryPaths[g.country.c];
+        if (!path) return;
+        const pct = g.proximity;
+        const color = pct === 100 ? '#22c55e' : proximityColor(pct);
+        const isCorrect = pct === 100;
+
+        path.style.fill = color;
+        path.setAttribute('class', 'country-path guessed' + (isCorrect ? ' correct' : ''));
+    });
+}
+
+// ==================== UI RENDERING ====================
+function renderGuesses() {
+    const list = document.getElementById('guessList');
+    list.innerHTML = '';
+
+    guesses.slice().reverse().forEach(g => {
+        const div = document.createElement('div');
+        div.className = 'guess-entry' + (g.proximity === 100 ? ' correct' : '');
+        const color = proximityColor(g.proximity);
+        div.innerHTML = `
+            <div class="flag">${getFlag(g.country.c)}</div>
+            <div class="name">${g.country.n}</div>
+            <div class="distance">${g.distance.toLocaleString()} km</div>
+            <div class="direction">${g.proximity === 100 ? '\uD83C\uDFAF' : g.arrow}</div>
+            <div class="proximity" style="background:${color.replace('rgb','rgba').replace(')',',0.12)')};color:${color}">${g.proximity}%</div>
+        `;
+        list.appendChild(div);
+    });
+
+    document.getElementById('guessCount').textContent = guesses.length;
+    document.getElementById('hintCount').textContent = hintsUsed;
+    const best = guesses.length ? Math.max(...guesses.map(g => g.proximity)) : 0;
+    document.getElementById('closestPct').textContent = best ? best + '%' : '-';
+}
+
+function renderHints() {
+    const display = document.getElementById('hintsDisplay');
+    const list = document.getElementById('hintsList');
+
+    if (hintsUsed === 0) { display.classList.remove('active'); return; }
+
+    display.classList.add('active');
+    list.innerHTML = '';
+    for (let i = 0; i < hintsUsed; i++) {
+        const div = document.createElement('div');
+        div.className = 'hint-item';
+        div.innerHTML = HINTS[i]();
+        list.appendChild(div);
+    }
+}
+
+function updateStreaks() {
+    const stats = loadStats();
+    document.getElementById('currentStreak').textContent = stats.streak || 0;
+    document.getElementById('bestStreak').textContent = stats.bestStreak || 0;
+    document.getElementById('gamesWon').textContent = stats.totalWins || 0;
+}
+
+// ==================== GAME ACTIONS ====================
+function submitGuess() {
+    if (gameWon) return;
+
+    const input = document.getElementById('guessInput');
+    const name = input.value.trim();
+    if (!name) return;
+
+    const country = COUNTRIES.find(c => c.n.toLowerCase() === name.toLowerCase());
+    if (!country) {
+        input.style.borderColor = '#ef4444';
+        setTimeout(() => input.style.borderColor = '#e2e8f0', 800);
+        return;
+    }
+
+    if (guesses.some(g => g.country.c === country.c)) {
+        input.value = '';
+        input.style.borderColor = '#f59e0b';
+        setTimeout(() => input.style.borderColor = '#e2e8f0', 800);
+        return;
+    }
+
+    const dist = haversine(country.lat, country.lng, target.lat, target.lng);
+    const bear = bearing(country.lat, country.lng, target.lat, target.lng);
+    const pct = country.c === target.c ? 100 : proximity(dist);
+
+    guesses.push({
+        country,
+        distance: Math.round(dist),
+        arrow: directionArrow(bear),
+        proximity: pct
+    });
+
+    input.value = '';
+    closeAutocomplete();
+
+    if (pct === 100) {
+        gameWon = true;
+        document.getElementById('guessInput').disabled = true;
+        document.getElementById('guessBtn').disabled = true;
+        document.getElementById('hintBtn').disabled = true;
+
+        const stats = loadStats();
+        const today = new Date().toDateString();
+        stats.totalWins = (stats.totalWins || 0) + 1;
+        if (stats.lastWin === new Date(Date.now() - 86400000).toDateString()) {
+            stats.streak = (stats.streak || 0) + 1;
+        } else if (stats.lastWin !== today) {
+            stats.streak = 1;
+        }
+        stats.lastWin = today;
+        stats.bestStreak = Math.max(stats.bestStreak || 0, stats.streak);
+        saveStats(stats);
+        updateStreaks();
+
+        setTimeout(() => showWinModal(), 600);
+    }
+
+    saveState();
+    renderGuesses();
+    drawMap();
+}
+
+function revealHint() {
+    if (gameWon || hintsUsed >= 5) return;
+    hintsUsed++;
+    saveState();
+    renderHints();
+    document.getElementById('hintCount').textContent = hintsUsed;
+    if (hintsUsed >= 5) document.getElementById('hintBtn').disabled = true;
+}
+
+function showWinModal() {
+    const modal = document.getElementById('winModal');
+    document.getElementById('winFlag').textContent = getFlag(target.c);
+    document.getElementById('winName').textContent = target.n;
+    document.getElementById('winGuesses').textContent = guesses.length;
+    document.getElementById('winHints').textContent = hintsUsed + '/5';
+
+    const puzzleNum = getPuzzleNumber();
+    const emojiLine = guesses.map(g => proximityEmoji(g.proximity)).join('');
+    const shareText = `GeoQuest #${puzzleNum} \uD83C\uDF0D\nFound in ${guesses.length} guess${guesses.length !== 1 ? 'es' : ''}\nHints: ${hintsUsed}/5\n\n${emojiLine}\n\nPlay: https://jenuineprojects.github.io/geoquest/`;
+
+    document.getElementById('sharePreview').textContent = shareText;
+    modal.dataset.shareText = shareText;
+
+    // Check if quiz already taken today
+    const quizDone = localStorage.getItem('geoquest_quiz_date') === new Date().toDateString();
+    document.getElementById('quizStartBtn').style.display = quizDone ? 'none' : '';
+
+    modal.classList.add('active');
+}
+
+function closeModal() {
+    document.getElementById('winModal').classList.remove('active');
+}
+
+function shareResults() {
+    const text = document.getElementById('winModal').dataset.shareText;
+    copyToClipboard(text);
+}
+
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(showToast).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast();
+    });
+}
+
+function showToast() {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ==================== QUIZ SYSTEM ====================
+function generateQuizQuestions() {
+    const pool = [];
+    const t = target;
+    const others = COUNTRIES.filter(c => c.c !== t.c);
+    const sameCont = others.filter(c => c.cont === t.cont);
+
+    // Seeded random for consistent daily quiz
+    let seed = 0;
+    const dateStr = new Date().toDateString();
+    for (let i = 0; i < dateStr.length; i++) {
+        seed = ((seed << 5) - seed) + dateStr.charCodeAt(i);
+        seed |= 0;
+    }
+    function seededRandom() {
+        seed = (seed * 16807 + 0) % 2147483647;
+        return (seed & 0x7fffffff) / 2147483647;
+    }
+
+    function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(seededRandom() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    function pickWrong(arr, count) {
+        return shuffle(arr).slice(0, count);
+    }
+
+    const wrongPool = sameCont.length >= 3 ? sameCont : others;
+
+    // ---- Q: Capital ----
+    const wrongCaps = pickWrong(wrongPool, 3).map(c => c.cap);
+    pool.push({
+        question: `What is the capital of ${t.n}?`,
+        options: shuffle([t.cap, ...wrongCaps]),
+        answer: t.cap
+    });
+
+    // ---- Q: Continent ----
+    const allConts = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
+    pool.push({
+        question: `What continent is ${t.n} in?`,
+        options: shuffle([t.cont, ...pickWrong(allConts.filter(c => c !== t.cont), 3)]),
+        answer: t.cont
+    });
+
+    // ---- Q: Closest country ----
+    const sorted = others
+        .map(c => ({...c, dist: haversine(t.lat, t.lng, c.lat, c.lng)}))
+        .sort((a, b) => a.dist - b.dist);
+    const closest = sorted[0];
+    pool.push({
+        question: `Which country is closest to ${t.n}?`,
+        options: shuffle([closest.n, ...pickWrong(sorted.slice(10), 3).map(c => c.n)]),
+        answer: closest.n
+    });
+
+    // ---- Q: Hemisphere ----
+    const hemiAnswer = `${t.lat >= 0 ? 'Northern' : 'Southern'} & ${t.lng >= 0 ? 'Eastern' : 'Western'}`;
+    pool.push({
+        question: `Which hemispheres is ${t.n} located in?`,
+        options: ['Northern & Eastern', 'Northern & Western', 'Southern & Eastern', 'Southern & Western'],
+        answer: hemiAnswer
+    });
+
+    // ---- Q: Currency ----
+    const wrongCurs = pickWrong(others.filter(c => c.cur !== t.cur), 3).map(c => c.cur);
+    pool.push({
+        question: `What is the currency of ${t.n}?`,
+        options: shuffle([t.cur, ...wrongCurs]),
+        answer: t.cur
+    });
+
+    // ---- Q: Population range ----
+    function popLabel(p) {
+        if (p >= 100) return 'Over 100 million';
+        if (p >= 50) return '50 \u2013 100 million';
+        if (p >= 10) return '10 \u2013 50 million';
+        if (p >= 1) return '1 \u2013 10 million';
+        return 'Under 1 million';
+    }
+    const popAnswer = popLabel(t.pop);
+    const popOptions = ['Under 1 million', '1 \u2013 10 million', '10 \u2013 50 million', '50 \u2013 100 million', 'Over 100 million'];
+    // Pick the correct one + 3 others
+    const wrongPops = popOptions.filter(p => p !== popAnswer);
+    pool.push({
+        question: `What is the approximate population of ${t.n}?`,
+        options: shuffle([popAnswer, ...pickWrong(wrongPops, 3)]),
+        answer: popAnswer
+    });
+
+    // ---- Q: Flag identification (flags only, no names) ----
+    const wrongFlags = pickWrong(others, 3);
+    const flagOptions = shuffle([t, ...wrongFlags]);
+    pool.push({
+        question: `Which flag belongs to ${t.n}?`,
+        options: flagOptions.map(c => getFlag(c.c)),
+        answer: getFlag(t.c),
+        flagOnly: true
+    });
+
+    // ---- Q: Population comparison ----
+    const biggerPop = others.filter(c => c.pop > t.pop * 1.5);
+    const smallerPop = others.filter(c => c.pop < t.pop * 0.67);
+    if (biggerPop.length > 0 && smallerPop.length > 0) {
+        const bigger = shuffle(biggerPop)[0];
+        const smaller = shuffle(smallerPop)[0];
+        pool.push({
+            question: `Which country has a larger population than ${t.n} (~${t.pop >= 1 ? Math.round(t.pop) + 'M' : Math.round(t.pop * 1000) + 'K'})?`,
+            options: shuffle([bigger.n, ...pickWrong(smallerPop, 3).map(c => c.n)]),
+            answer: bigger.n
+        });
+    }
+
+    // ---- Q: Farthest country ----
+    const farthest = sorted[sorted.length - 1];
+    const farCandidates = [sorted[0], sorted[Math.floor(sorted.length * 0.33)], sorted[Math.floor(sorted.length * 0.66)], farthest];
+    pool.push({
+        question: `Which of these countries is farthest from ${t.n}?`,
+        options: shuffle(farCandidates.map(c => c.n)),
+        answer: farthest.n
+    });
+
+    // Shuffle pool and pick 5
+    return shuffle(pool).slice(0, 5);
+}
+
+function startQuiz() {
+    closeModal();
+    quizQuestions = generateQuizQuestions();
+    quizCurrentQ = 0;
+    quizScore = 0;
+    quizAnswered = false;
+    quizResults = [];
+    document.getElementById('quizShareBtn').style.display = 'none';
+    document.getElementById('quizTitle').textContent = `Quiz: ${target.n}`;
+    document.getElementById('quizSubtitle').textContent = `Question 1 of 5`;
+    renderQuizQuestion();
+    document.getElementById('quizModal').classList.add('active');
+}
+
+function renderQuizQuestion() {
+    const container = document.getElementById('quizContainer');
+    const q = quizQuestions[quizCurrentQ];
+    quizAnswered = false;
+
+    const flagClass = q.flagOnly ? ' flag-grid' : '';
+    container.innerHTML = `
+        <div class="quiz-question">
+            <div class="q-num">Question ${quizCurrentQ + 1} of 5</div>
+            <div class="q-text">${q.question}</div>
+            <div class="quiz-options${flagClass}" id="quizOptions">
+                ${q.options.map((opt, i) => `
+                    <button class="quiz-option" data-idx="${i}" onclick="answerQuiz(${i})">${opt}</button>
+                `).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function answerQuiz(idx) {
+    if (quizAnswered) return;
+    quizAnswered = true;
+
+    const q = quizQuestions[quizCurrentQ];
+    const buttons = document.querySelectorAll('#quizOptions .quiz-option');
+    const selected = q.options[idx];
+    const correct = selected === q.answer;
+
+    if (correct) quizScore++;
+    quizResults.push(correct);
+
+    buttons.forEach(btn => {
+        btn.disabled = true;
+        const btnText = btn.textContent.trim();
+        if (btnText === q.answer) {
+            btn.classList.add('correct');
+        } else if (parseInt(btn.dataset.idx) === idx && !correct) {
+            btn.classList.add('wrong');
+        }
+    });
+
+    document.getElementById('quizSubtitle').textContent = correct ? 'Correct!' : `Answer: ${q.answer}`;
+
+    setTimeout(() => {
+        quizCurrentQ++;
+        if (quizCurrentQ < 5) {
+            document.getElementById('quizSubtitle').textContent = `Question ${quizCurrentQ + 1} of 5`;
+            renderQuizQuestion();
+        } else {
+            showQuizResults();
+        }
+    }, 1500);
+}
+
+function showQuizResults() {
+    const container = document.getElementById('quizContainer');
+    document.getElementById('quizSubtitle').textContent = 'Quiz Complete!';
+
+    const messages = [
+        'Better luck next time!',
+        'Not bad, keep learning!',
+        'Good job!',
+        'Great work!',
+        'Impressive knowledge!',
+        'Perfect score!'
+    ];
+
+    container.innerHTML = `
+        <div class="quiz-score">
+            <div class="score-num">${quizScore}/5</div>
+            <div class="score-label">${messages[quizScore]}</div>
+        </div>
+    `;
+
+    document.getElementById('quizShareBtn').style.display = '';
+    localStorage.setItem('geoquest_quiz_date', new Date().toDateString());
+    localStorage.setItem('geoquest_quiz_score', quizScore);
+}
+
+function shareQuizResults() {
+    const puzzleNum = getPuzzleNumber();
+    const guessEmojis = guesses.map(g => proximityEmoji(g.proximity)).join('');
+    const quizDots = quizResults.map(correct => correct ? '\uD83D\uDFE2' : '\uD83D\uDD34').join('');
+
+    const text = `GeoQuest #${puzzleNum} \uD83C\uDF0D\n\nGuessed in ${guesses.length} guess${guesses.length !== 1 ? 'es' : ''} | Hints: ${hintsUsed}/5\n${guessEmojis}\n\nQuiz: ${quizScore}/5\n${quizDots}\n\nPlay: https://jenuineprojects.github.io/geoquest/`;
+    copyToClipboard(text);
+}
+
+function closeQuiz() {
+    document.getElementById('quizModal').classList.remove('active');
+}
+
+// ==================== AUTOCOMPLETE ====================
+function setupAutocomplete() {
+    const input = document.getElementById('guessInput');
+    const list = document.getElementById('autocomplete');
+
+    input.addEventListener('input', () => {
+        const val = input.value.trim().toLowerCase();
+        if (val.length < 1) { closeAutocomplete(); return; }
+
+        const guessedCodes = new Set(guesses.map(g => g.country.c));
+        const matches = COUNTRIES
+            .filter(c => !guessedCodes.has(c.c) && c.n.toLowerCase().includes(val))
+            .sort((a, b) => {
+                const aStarts = a.n.toLowerCase().startsWith(val) ? 0 : 1;
+                const bStarts = b.n.toLowerCase().startsWith(val) ? 0 : 1;
+                return aStarts - bStarts || a.n.localeCompare(b.n);
+            })
+            .slice(0, 8);
+
+        if (matches.length === 0) { closeAutocomplete(); return; }
+
+        selectedAutocompleteIdx = -1;
+        list.innerHTML = '';
+        matches.forEach((c, i) => {
+            const item = document.createElement('div');
+            item.className = 'autocomplete-item';
+            item.innerHTML = `<span class="flag">${getFlag(c.c)}</span> ${c.n}`;
+            item.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                input.value = c.n;
+                closeAutocomplete();
+                submitGuess();
+            });
+            list.appendChild(item);
+        });
+        list.classList.add('active');
+    });
+
+    input.addEventListener('keydown', (e) => {
+        const items = list.querySelectorAll('.autocomplete-item');
+        if (!list.classList.contains('active') || items.length === 0) {
+            if (e.key === 'Enter') { submitGuess(); }
+            return;
+        }
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            selectedAutocompleteIdx = Math.min(selectedAutocompleteIdx + 1, items.length - 1);
+            updateSelection(items);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            selectedAutocompleteIdx = Math.max(selectedAutocompleteIdx - 1, 0);
+            updateSelection(items);
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (selectedAutocompleteIdx >= 0) {
+                items[selectedAutocompleteIdx].dispatchEvent(new MouseEvent('mousedown'));
+            } else if (items.length > 0) {
+                items[0].dispatchEvent(new MouseEvent('mousedown'));
+            }
+        } else if (e.key === 'Escape') {
+            closeAutocomplete();
+        }
+    });
+
+    input.addEventListener('blur', () => {
+        setTimeout(closeAutocomplete, 150);
+    });
+}
+
+function updateSelection(items) {
+    items.forEach((item, i) => {
+        item.classList.toggle('selected', i === selectedAutocompleteIdx);
+    });
+}
+
+function closeAutocomplete() {
+    document.getElementById('autocomplete').classList.remove('active');
+    selectedAutocompleteIdx = -1;
+}
+
+// ==================== INITIALIZATION ====================
+function init() {
+    document.getElementById('puzzleNumber').textContent = `Puzzle #${getPuzzleNumber()} \u2014 ${new Date().toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'})}`;
+
+    loadState();
+    updateStreaks();
+    setupAutocomplete();
+    renderGuesses();
+    renderHints();
+    initMap();
+
+    if (gameWon) {
+        document.getElementById('guessInput').disabled = true;
+        document.getElementById('guessBtn').disabled = true;
+        document.getElementById('hintBtn').disabled = true;
+    }
+    if (hintsUsed >= 5) {
+        document.getElementById('hintBtn').disabled = true;
+    }
+
+    document.getElementById('guessInput').focus();
+}
+
+init();
+</script>
+</body>
+</html>
